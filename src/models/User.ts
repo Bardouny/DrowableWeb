@@ -1,13 +1,16 @@
 import {
   postApiAccounts,
   postApiAccountsActivate,
+  postApiAccountsLogin,
   postApiAccountsResendVerificationCode,
   type postApiAccountsActivateResponse,
+  type postApiAccountsLoginResponse,
   type postApiAccountsResponse,
 } from "../api/generated/accounts/accounts";
 import type {
   ActivateAccountCommand,
   CreateAccountCommand,
+  LoginCommand,
   ResendVerificationCodeCommand,
 } from "../api/generated/models";
 import { Authontication } from "./Authontication";
@@ -54,6 +57,24 @@ export class User {
 
   constructor(init?: Partial<User>) {
     Object.assign(this, init);
+  }
+
+  static async login(
+    email: string,
+    password: string,
+    options?: RequestInit,
+  ): Promise<postApiAccountsLoginResponse> {
+    const command: LoginCommand = {
+      email: email.trim(),
+      password,
+    };
+
+    const response = await postApiAccountsLogin(command, options);
+    if (response.status < 200 || response.status >= 300) {
+      throw new Error(`Login failed with status ${response.status}.`);
+    }
+
+    return response;
   }
 
   static New(input: NewUserInput): User {

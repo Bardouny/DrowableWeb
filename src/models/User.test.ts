@@ -21,6 +21,29 @@ describe("User.createAccount", () => {
     expect(user.userId).toBe("server-user-id");
   });
 
+  describe("User.login", () => {
+    it("posts the trimmed email and password", async () => {
+      const fetchMock = vi
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response(null, { status: 200 }));
+
+      await User.login("  test@example.com  ", "password");
+
+      expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
+        email: "test@example.com",
+        password: "password",
+      });
+    });
+
+    it("rejects unsuccessful login responses", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 401 }));
+
+      await expect(User.login("test@example.com", "wrong-password")).rejects.toThrow(
+        "Login failed with status 401.",
+      );
+    });
+  });
+
   it("rejects a successful response without a user ID", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 200 }));
     const user = newUser();

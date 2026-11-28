@@ -17,6 +17,7 @@ import type {
 import type {
   ActivateAccountCommand,
   CreateAccountCommand,
+  LoginCommand,
   ResendVerificationCodeCommand
 } from '../models';
 
@@ -323,4 +324,104 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
         TContext
       > => {
       return useMutation(getPostApiAccountsResendVerificationCodeMutationOptions(options), queryClient);
+    }
+    export type postApiAccountsLoginResponse200 = {
+  data: void
+  status: 200
+}
+
+export type postApiAccountsLoginResponseSuccess = (postApiAccountsLoginResponse200) & {
+  headers: Headers;
+};
+;
+
+export type postApiAccountsLoginResponse = (postApiAccountsLoginResponseSuccess)
+
+export const getPostApiAccountsLoginUrl = () => {
+
+
+
+
+  return `https://localhost:7124/api/Accounts/login`
+}
+
+export const postApiAccountsLogin = async (loginCommand: LoginCommand, options?: RequestInit): Promise<postApiAccountsLoginResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+const res = await fetch(getPostApiAccountsLoginUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(loginCommand)
+  }
+)
+
+
+  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
+
+  const data: postApiAccountsLoginResponse['data'] = body ? JSON.parse(body) : undefined
+  return { data, status: res.status, headers: res.headers } as postApiAccountsLoginResponse
+}
+
+
+
+
+
+export const getPostApiAccountsLoginMutationKey = () => ['postApiAccountsLogin'] as const;
+
+export const getPostApiAccountsLoginMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAccountsLogin>>, TError,PostApiAccountsLoginMutationVariables, TContext>, fetch?: RequestInit}
+): UseMutationOptions<Awaited<ReturnType<typeof postApiAccountsLogin>>, TError,PostApiAccountsLoginMutationVariables, TContext> => {
+
+const mutationKey = getPostApiAccountsLoginMutationKey();
+const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, fetch: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postApiAccountsLogin>>, PostApiAccountsLoginMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  postApiAccountsLogin(data,fetchOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostApiAccountsLoginMutationResult = NonNullable<Awaited<ReturnType<typeof postApiAccountsLogin>>>
+    export type PostApiAccountsLoginMutationBody = LoginCommand
+    export type PostApiAccountsLoginMutationError = unknown
+    export type PostApiAccountsLoginMutationVariables = {data: LoginCommand}
+
+    export const usePostApiAccountsLogin = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postApiAccountsLogin>>, TError,PostApiAccountsLoginMutationVariables, TContext>, fetch?: RequestInit}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postApiAccountsLogin>>,
+        TError,
+        PostApiAccountsLoginMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPostApiAccountsLoginMutationOptions(options), queryClient);
     }

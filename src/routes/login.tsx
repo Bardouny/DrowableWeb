@@ -18,6 +18,7 @@ import {
   Zap,
 } from "lucide-react";
 import { alertService } from "@/services/alert";
+import { User } from "@/models/User";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -36,10 +37,41 @@ export const Route = createFileRoute("/login")({
 function LoginPage() {
   const navigate = useNavigate();
   const [showPassword, setShowPassword] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    void navigate({ to: "/projects" });
+    setNotice("");
+
+    const formData = new FormData(event.currentTarget);
+    const email = String(formData.get("email") ?? "").trim();
+    const password = String(formData.get("password") ?? "");
+    if (!email || !password) {
+      setNotice("Enter your email address and password.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await User.login(email, password, { credentials: "include" });
+
+      if (formData.has("remember")) {
+        localStorage.setItem("drowable.rememberedEmail", email);
+      } else {
+        localStorage.removeItem("drowable.rememberedEmail");
+      }
+
+      alertService.success("Signed in successfully.");
+      await navigate({ to: "/projects" });
+    } catch (error) {
+      const description =
+        error instanceof Error ? error.message : "Please check your connection and try again.";
+      setNotice(`Unable to sign in. ${description}`);
+      alertService.error("Unable to sign in.", { description });
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   function showPreviewNotice(message: string) {
@@ -231,6 +263,15 @@ function LoginPage() {
             </div>
 
             <form className="space-y-4" onSubmit={handleSubmit}>
+              {notice ? (
+                <p
+                  className="rounded-lg border border-drowable-error/30 bg-drowable-error-container/20 px-3 py-2 text-sm text-drowable-error"
+                  role="alert"
+                >
+                  {notice}
+                </p>
+              ) : null}
+
               <div className="space-y-1.5">
                 <label className="text-sm font-medium" htmlFor="login-email">
                   Email Address
@@ -306,14 +347,17 @@ function LoginPage() {
               </label>
 
               <button
-                className="group mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-drowable-primary-container px-4 text-sm font-semibold text-drowable-on-primary-container shadow-sm transition hover:bg-drowable-primary-container/90 hover:shadow-[0_0_16px_-2px_rgba(128,131,255,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-drowable-primary focus-visible:ring-offset-2 focus-visible:ring-offset-drowable-surface active:scale-[0.98]"
+                className="group mt-2 inline-flex h-10 w-full items-center justify-center gap-2 rounded-lg bg-drowable-primary-container px-4 text-sm font-semibold text-drowable-on-primary-container shadow-sm transition hover:bg-drowable-primary-container/90 hover:shadow-[0_0_16px_-2px_rgba(128,131,255,0.5)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-drowable-primary focus-visible:ring-offset-2 focus-visible:ring-offset-drowable-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-70"
+                disabled={isSubmitting}
                 type="submit"
               >
-                Sign In to Workspace
-                <ArrowRight
-                  aria-hidden="true"
-                  className="size-4 transition-transform group-hover:translate-x-0.5"
-                />
+                {isSubmitting ? "Signing in..." : "Sign In to Workspace"}
+                {!isSubmitting ? (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="size-4 transition-transform group-hover:translate-x-0.5"
+                  />
+                ) : null}
               </button>
             </form>
 

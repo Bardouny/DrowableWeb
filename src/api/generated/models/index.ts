@@ -7,4 +7,5 @@
 
 export * from './activateAccountCommand.ts';
 export * from './createAccountCommand.ts';
+export * from './loginCommand.ts';
 export * from './resendVerificationCodeCommand.ts';
