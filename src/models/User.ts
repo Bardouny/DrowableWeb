@@ -4,7 +4,6 @@ import {
   postApiAccountsLogin,
   postApiAccountsResendVerificationCode,
   type postApiAccountsActivateResponse,
-  type postApiAccountsLoginResponse,
   type postApiAccountsResponse,
 } from "../api/generated/accounts/accounts";
 import type {
@@ -59,11 +58,7 @@ export class User {
     Object.assign(this, init);
   }
 
-  static async login(
-    email: string,
-    password: string,
-    options?: RequestInit,
-  ): Promise<postApiAccountsLoginResponse> {
+  static async login(email: string, password: string, options?: RequestInit): Promise<User> {
     const command: LoginCommand = {
       email: email.trim(),
       password,
@@ -74,7 +69,58 @@ export class User {
       throw new Error(`Login failed with status ${response.status}.`);
     }
 
-    return response;
+    return User.fromLoginResponse(response.data);
+  }
+
+  private static fromLoginResponse(data: unknown): User {
+    if (!isRecord(data) || typeof data["validationResult"] !== "string") {
+      throw new Error("Login response did not include a valid validation result.");
+    }
+
+    if (data["validationResult"].trim()) {
+      throw new Error(data["validationResult"]);
+    }
+
+    if (!isRecord(data["user"])) {
+      throw new Error("Login response did not include a valid user.");
+    }
+
+    const userData = data["user"];
+    const userId = requiredString(userData, "userId");
+    const userName = requiredString(userData, "userName");
+    const email = requiredString(userData, "email");
+    const firstName = requiredString(userData, "firstName");
+    const lastName = requiredString(userData, "lastName");
+    const profileHeadline = requiredString(userData, "profileHeadline");
+    const bio = userData["bio"];
+    const profileImageLink = userData["profileImageLink"];
+    const lastLoginAt = userData["lastLoginAt"];
+
+    if (typeof bio !== "string") {
+      throw new Error("Login response included an invalid user bio.");
+    }
+    if (profileImageLink !== null && typeof profileImageLink !== "string") {
+      throw new Error("Login response included an invalid profile image link.");
+    }
+
+    let parsedLastLoginAt: Date | null = null;
+    if (typeof lastLoginAt === "string") {
+      parsedLastLoginAt = new Date(lastLoginAt);
+      if (Number.isNaN(parsedLastLoginAt.getTime())) {
+        throw new Error("Login response included an invalid last login date.");
+      }
+    } else if (lastLoginAt !== null) {
+      throw new Error("Login response included an invalid last login date.");
+    }
+
+    return new User({
+      userId,
+      userName,
+      lastLoginAt: parsedLastLoginAt,
+      authontication: new Authontication({ email }),
+      personalInfo: new PersonalInfo({ firstName, lastName }),
+      profile: new Profile({ headLine: profileHeadline, bio, profileImageLink }),
+    });
   }
 
   static New(input: NewUserInput): User {
@@ -186,4 +232,16 @@ export class User {
       throw new Error(`Activation code resend failed with status ${response.status}.`);
     }
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function requiredString(record: Record<string, unknown>, key: string): string {
+  const value = record[key];
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error(`Login response included an invalid ${key}.`);
+  }
+  return value;
 }

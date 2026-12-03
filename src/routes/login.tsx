@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { alertService } from "@/services/alert";
 import { User } from "@/models/User";
+import { setLoggedInUser } from "@/stores/user-store";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -54,7 +55,8 @@ function LoginPage() {
 
     setIsSubmitting(true);
     try {
-      await User.login(email, password, { credentials: "include" });
+      const loggedInUser = await User.login(email, password);
+      setLoggedInUser(loggedInUser);
 
       if (formData.has("remember")) {
         localStorage.setItem("drowable.rememberedEmail", email);
